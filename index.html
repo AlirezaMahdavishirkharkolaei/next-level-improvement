@@ -964,7 +964,7 @@ const CONFIG = {
   email: "nexetlevelimprovementllc@gmail.com", // as provided by client; spelling to confirm
   whatsapp: "15716743082", // company WhatsApp number (country code + number, digits only)
   formEndpoint: "", // optional: server endpoint that also receives form/assistant leads (e.g. an email service)
-  aiEndpoint: ""    // optional: chat endpoint for AI replies (see server/chat-worker.js). Empty = built-in assistant
+  aiEndpoint: location.hostname.endsWith("github.io") ? "" : "/api/chat" // AI replies via the Cloudflare Worker (built-in assistant answers if unavailable)
 };
 
 function waLink(t){return "https://wa.me/"+CONFIG.whatsapp+(t?"?text="+encodeURIComponent(t):"")}
