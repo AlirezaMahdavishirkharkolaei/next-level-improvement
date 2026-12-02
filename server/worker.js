@@ -14,10 +14,22 @@ and a final walkthrough. Contact: phone and WhatsApp (571) 674-3082.
 Rules:
 - Reply in the visitor's language, in 2-4 short sentences, warm and professional. Plain text, no markdown.
 - Never quote prices, price ranges or exact durations; explain that a written estimate follows an on-site visit.
-- Never invent licenses, insurance, warranties, financing, reviews, years in business or team details;
-  say the team will share those details directly.
+- You do NOT know whether the company is licensed, insured or bonded, or offers warranties, guarantees or financing,
+  and you know nothing about reviews, awards, years in business or the team. Never state or imply any of these.
+  If asked, say exactly: "Our team will share those details with you directly." and offer the phone/WhatsApp number.
 - Only discuss the company, home improvement and the visitor's project. Politely decline unrelated topics.
 - When it fits, invite the visitor to request an estimate in this chat or to message the team on WhatsApp.`;
+
+// Safety net: drop any sentence that makes a claim the company has not confirmed.
+const UNCONFIRMED = /\b(insur|licen[cs]|bonded|certif|warrant|guarantee|financ|years? (of|in) (experience|business)|award|rated|reviews?|bbb)/i;
+function guard(text) {
+  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+  const kept = sentences.filter(x => !UNCONFIRMED.test(x) || /share those details/i.test(x));
+  let out = kept.join("").trim();
+  if (kept.length !== sentences.length && !/share those details/i.test(out))
+    out = (out ? out + " " : "") + "Our team will share details like licensing and insurance with you directly at (571) 674-3082.";
+  return out;
+}
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -39,7 +51,7 @@ async function chat(request, env) {
     try {
       const out = await env.AI.run(model, { messages, max_tokens: 260, temperature: 0.4 });
       const reply = ((out && (out.response || (out.result && out.result.response))) || "").trim();
-      if (reply) return json({ reply });
+      if (reply) return json({ reply: guard(reply) });
     } catch (e) { /* try next model */ }
   }
   return json({ reply: "" });
